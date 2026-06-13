@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyOS | Academic Mission Control Platform</title>
+    
+    <!-- External Stylesheet -->
+    <link rel="stylesheet" href="CSS/styles.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <button class="keyboard-help-btn" onclick="openKeyboardModal()" aria-label="Keyboard shortcuts" title="Keyboard Shortcuts (Ctrl+/)">⌨️</button>
+    <!-- Accessibility Skip Navigation Link -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- Ambient Background Effect Container -->
+    <div id="starfield" aria-hidden="true"></div>
+
+    <!-- Modal: Add New Assignment -->
+    <div class="modal-overlay" id="addModal" role="dialog" aria-label="Add new assignment dialog">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Create New Assignment</div>
+                <button class="modal-close-btn" onclick="closeModal()" aria-label="Close dialog">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Assignment Title</label>
+                    <input type="text" id="newTitle" placeholder="e.g., Research Report" aria-label="Assignment title">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Subject / Module</label>
+                        <select id="newSubject" aria-label="Subject">
+                            <option>HCIN6222 - Human Computer Interaction</option>
+                            <option>IRIT7311 - Introduction to Research</option>
+                            <option>ITRM7311 - IT Risk Management</option>
+                            <option>BUSA7321 - Business Analysis</option>
+                            <option>PROG7311 - Programming</option>
+                            <option>DABA7311 - Database Systems</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Due Date</label>
+                        <input type="text" id="newDue" placeholder="e.g., 25 May 2026" aria-label="Due date">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Priority Level</label>
+                        <select id="newPriority" aria-label="Priority">
+                            <option value="high">High Priority</option>
+                            <option value="med">Medium Priority</option>
+                            <option value="low">Low Priority</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Assessment Type</label>
+                        <select id="newType" aria-label="Assignment type">
+                            <option>Portfolio of Evidence (POE)</option>
+                            <option>Summative Assessment</option>
+                            <option>Test</option>
+                            <option>Project</option>
+                            <option>Quiz</option>
+                            <option>Formative Assessment</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn-primary" onclick="addAssignment()">Create Assignment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Study Groups -->
+    <div class="modal-overlay" id="groupModal" role="dialog" aria-label="Study groups dialog">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Study Groups</div>
+                <button class="modal-close-btn" onclick="closeGroupModal()" aria-label="Close dialog">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="group-card">
+                    <div class="group-name">HCIN6222 Research Group</div>
+                    <div class="group-meta">Members: You, Wandile, Aziwe (3 active)</div>
+                    <div class="group-last-message">Discussion: "WCAG 2.0 implementation strategies" - Today</div>
+                </div>
+                <div class="group-card">
+                    <div class="group-name">OptiCore Solutions</div>
+                    <div class="group-meta">Members: 4 online</div>
+                    <div class="group-last-message">Discussion: "Project milestone review" - Yesterday</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary full-width" onclick="simulateJoinGroup()">Join a Study Group</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: New Social Post -->
+    <div class="modal-overlay" id="postModal" role="dialog" aria-label="Create new post dialog">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Share Your Study Progress</div>
+                <button class="modal-close-btn" onclick="closePostModal()" aria-label="Close dialog">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">What are you working on?</label>
+                    <textarea id="newPostContent" rows="4" placeholder="e.g., Just finished my HCI literature review – 3 hours of deep work! 🔥" aria-label="Post content"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closePostModal()">Cancel</button>
+                <button class="btn-primary" onclick="createSocialPost()">Share Post</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Main Application Shell -->
+    <div class="app-shell">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" role="navigation" aria-label="Main navigation">
+            <div class="logo" onclick="setActiveView('dashboard')" role="button" aria-label="Dashboard home" tabindex="0">S</div>
+            <nav class="nav-menu">
+                <div class="nav-item active" id="nav-dashboard" onclick="setActiveView('dashboard')" role="button" data-tooltip="Dashboard (Alt+1)" tabindex="0">
+                    <span class="nav-icon">⌂</span>
+                </div>
+                <div class="nav-item" id="nav-assignments" onclick="setActiveView('assignments')" role="button" data-tooltip="Assignments (Alt+2)" tabindex="0">
+                    <span class="nav-icon">✓</span>
+                    <span class="nav-badge"></span>
+                </div>
+                <div class="nav-item" id="nav-timer" onclick="setActiveView('timer')" role="button" data-tooltip="Timer (Alt+3)" tabindex="0">
+                    <span class="nav-icon">◎</span>
+                </div>
+                <div class="nav-item" id="nav-notes" onclick="setActiveView('notes')" role="button" data-tooltip="Notes (Alt+4)" tabindex="0">
+                    <span class="nav-icon">≡</span>
+                </div>
+                <div class="nav-item" id="nav-calendar" onclick="setActiveView('calendar')" role="button" data-tooltip="Calendar (Alt+5)" tabindex="0">
+                    <span class="nav-icon">▦</span>
+                </div>
+                <div class="nav-item" id="nav-ai" onclick="setActiveView('ai')" role="button" data-tooltip="AI Assistant (Alt+6)" tabindex="0">
+                    <span class="nav-icon">✦</span>
+                </div>
+                <!-- NEW: Social Feed Navigation Item -->
+                <div class="nav-item" id="nav-social" onclick="setActiveView('social')" role="button" data-tooltip="Social Feed (Alt+7)" tabindex="0">
+                    <span class="nav-icon">👥</span>
+                </div>
+            </nav>
+            <div class="nav-footer">
+                <div class="nav-item" onclick="undoLastAction()" role="button" data-tooltip="Undo (Ctrl+Z)" tabindex="0">
+                    <span class="nav-icon">↩</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-container">
+            
+            <!-- Top Navigation Bar -->
+            <header class="topbar">
+                <div class="page-title" id="pageTitle">Mission Control</div>
+                <div class="search-container">
+                    <input type="text" class="search-input" placeholder="Search assignments..." id="searchInput" oninput="filterSearchResults()" aria-label="Search assignments">
+                </div>
+                <div class="topbar-actions">
+                    <button class="undo-button" onclick="undoLastAction()" aria-label="Undo">↩ Undo</button>
+                    <div class="status-indicator" aria-label="Connection status">Online</div>
+                    <div class="user-avatar" aria-label="User profile">JS</div>
+                </div>
+            </header>
+            
+            <!-- Dynamic View Container -->
+            <main class="view-container" id="main-content" tabindex="-1">
+                
+                <!-- Dashboard View -->
+                <div class="view active" id="dashboardView">
+                    <div class="welcome-section">
+                        <h1 class="welcome-title">Good <span id="greetingTime">morning</span>, Scholar</h1>
+                        <div class="current-date" id="currentDateDisplay"></div>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Overdue Assignments</div>
+                            <div class="stat-value danger" id="overdueCount">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Due This Week</div>
+                            <div class="stat-value warning" id="weekDueCount">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Completed Tasks</div>
+                            <div class="stat-value success" id="completedCount">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Focus Hours</div>
+                            <div class="stat-value accent" id="totalFocusHours">12.5</div>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Urgent Tasks</h3>
+                                <button class="btn-text" onclick="setActiveView('assignments')">View All →</button>
+                            </div>
+                            <div id="urgentTaskList"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Study Streak</h3>
+                            </div>
+                            <div class="streak-value" id="streakValue">7 days</div>
+                            <div class="streak-visualization" id="streakVisualization"></div>
+                            <div class="weekly-progress" id="weeklyProgressCard"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <h3 class="card-title">Subject Workload Distribution</h3>
+                            <div id="subjectWorkload"></div>
+                        </div>
+                        <div class="card">
+                            <h3 class="card-title">Quick Actions</h3>
+                            <div class="quick-actions-grid">
+                                <div class="action-card" onclick="openModal()" role="button" tabindex="0">
+                                    <div class="action-icon">+</div>
+                                    <div class="action-label">Add Task</div>
+                                </div>
+                                <div class="action-card" onclick="setActiveView('timer')" role="button" tabindex="0">
+                                    <div class="action-icon">◎</div>
+                                    <div class="action-label">Focus Session</div>
+                                </div>
+                                <div class="action-card" onclick="setActiveView('notes')" role="button" tabindex="0">
+                                    <div class="action-icon">✍</div>
+                                    <div class="action-label">Create Note</div>
+                                </div>
+                                <div class="action-card" onclick="openStudyGroupModal()" role="button" tabindex="0">
+                                    <div class="action-icon">👥</div>
+                                    <div class="action-label">Study Group</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assignments View -->
+                <div class="view" id="assignmentsView">
+                    <div class="view-header">
+                        <h2 class="view-title">Assignment Board</h2>
+                        <button class="btn-primary" onclick="openModal()">+ New Assignment</button>
+                    </div>
+                    <div class="assignments-layout">
+                        <div class="priority-column">
+                            <div class="priority-label high">High Priority</div>
+                            <div id="highPriorityList"></div>
+                        </div>
+                        <div class="priority-column">
+                            <div class="priority-label medium">Medium Priority</div>
+                            <div id="mediumPriorityList"></div>
+                        </div>
+                    </div>
+                    <div class="priority-column full-width">
+                        <div class="priority-label low">Low Priority / Completed</div>
+                        <div id="lowPriorityList"></div>
+                    </div>
+                </div>
+
+                <!-- Focus Timer View -->
+                <div class="view" id="timerView">
+                    <div class="timer-card">
+                        <div class="timer-mode-selector">
+                            <button class="timer-mode active" id="pomodoroMode" onclick="setTimerMode('pomodoro')">Pomodoro</button>
+                            <button class="timer-mode" id="shortBreakMode" onclick="setTimerMode('shortBreak')">Short Break</button>
+                            <button class="timer-mode" id="longBreakMode" onclick="setTimerMode('longBreak')">Long Break</button>
+                        </div>
+                        <div class="timer-visualization">
+                            <svg width="200" height="200" viewBox="0 0 200 200">
+                                <defs>
+                                    <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#4f9dff"/>
+                                        <stop offset="100%" stop-color="#7c3aed"/>
+                                    </linearGradient>
+                                </defs>
+                                <circle class="timer-track" cx="100" cy="100" r="88"/>
+                                <circle class="timer-progress" id="timerProgressRing" cx="100" cy="100" r="88" stroke-dasharray="553" stroke-dashoffset="0"/>
+                            </svg>
+                        </div>
+                        <div class="timer-display" id="timerDisplay">25:00</div>
+                        <div class="timer-controls">
+                            <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+                            <button class="btn-primary" id="timerToggleBtn" onclick="toggleTimer()">Start</button>
+                        </div>
+                        <div class="timer-task-input">
+                            <input type="text" id="currentTaskInput" placeholder="What are you working on? (e.g., HCI Report Research)" aria-label="Current focus task">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Study Notes View -->
+                <div class="view" id="notesView">
+                    <div class="view-header">
+                        <h2 class="view-title">Study Notes Repository</h2>
+                        <button class="btn-primary" onclick="createNewNote()">+ New Note</button>
+                    </div>
+                    <div class="note-editor">
+                        <div class="note-input-row">
+                            <input type="text" id="noteTitleInput" placeholder="Note title" aria-label="Note title">
+                            <select id="noteSubjectSelect" aria-label="Note subject">
+                                <option>HCIN6222 - Human Computer Interaction</option>
+                                <option>IRIT7311 - Introduction to Research</option>
+                                <option>ITRM7311 - IT Risk Management</option>
+                                <option>BUSA7321 - Business Analysis</option>
+                                <option>DABA7311 - Database Systems</option>
+                            </select>
+                        </div>
+                        <textarea id="noteContentInput" rows="5" placeholder="Write your study notes here..." aria-label="Note content"></textarea>
+                        <button class="btn-primary" onclick="saveStudyNote()">Save Note</button>
+                    </div>
+                    <div class="notes-grid" id="notesGridContainer"></div>
+                </div>
+
+                <!-- Academic Calendar View -->
+                <div class="view" id="calendarView">
+                    <div class="calendar-layout">
+                        <div class="calendar-card">
+                            <div class="calendar-navigation">
+                                <button class="btn-icon" onclick="navigateCalendar(-1)" aria-label="Previous month">←</button>
+                                <div class="calendar-month-label" id="calendarMonthLabel">April 2026</div>
+                                <button class="btn-icon" onclick="navigateCalendar(1)" aria-label="Next month">→</button>
+                            </div>
+                            <div class="calendar-grid" id="calendarGrid"></div>
+                        </div>
+                        <div class="calendar-sidebar">
+                            <div class="card">
+                                <h3 class="card-title">Upcoming Deadlines</h3>
+                                <div id="upcomingDeadlinesList"></div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-title">Examination Schedule</h3>
+                                <div id="examCountdownDisplay"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Study Assistant View -->
+                <div class="view" id="aiView">
+                    <div class="ai-layout">
+                        <div class="card ai-chat-card">
+                            <h3 class="card-title">AI Study Assistant</h3>
+                            <div class="ai-subtitle">Ask questions about HCI principles, WCAG standards, usability goals, or study strategies</div>
+                            <div class="chat-message-container" id="chatMessageContainer">
+                                <div class="message-ai">Hello. I am your AI Study Assistant. I can explain HCI concepts, WCAG guidelines, usability principles, and provide academic guidance. How may I assist you today?</div>
+                            </div>
+                            <div class="chat-input-area">
+                                <input type="text" id="chatInputField" placeholder="Type your question..." onkeydown="if(event.key==='Enter')sendChatMessage()" aria-label="Chat message">
+                                <button class="voice-input-btn" id="voiceInputBtn" onclick="activateVoiceInput()" title="Voice input" aria-label="Speak your question">🎤</button>
+                                <button class="btn-primary" onclick="sendChatMessage()">Send</button>
+                            </div>
+                            <div class="suggestion-chips">
+                                <button class="suggestion-chip" onclick="sendQuickQuestion('Explain WCAG 2.0 guidelines')">WCAG 2.0</button>
+                                <button class="suggestion-chip" onclick="sendQuickQuestion('What are the six usability goals?')">Usability Goals</button>
+                                <button class="suggestion-chip" onclick="sendQuickQuestion('How to study effectively with peers?')">Peer Study</button>
+                                <button class="suggestion-chip" onclick="sendQuickQuestion('Explain the Pomodoro technique')">Pomodoro</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3 class="card-title">POE Assessment Checklist</h3>
+                            <div id="poeChecklistContainer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW: Social Accountability Feed View -->
+                <div class="view" id="socialView">
+                    <div class="view-header">
+                        <h2 class="view-title">Accountability Feed</h2>
+                        <button class="btn-primary" onclick="openPostModal()">+ Share Update</button>
+                    </div>
+                    <div class="social-feed-container" id="socialFeedContainer">
+                        <!-- Posts will be dynamically rendered here -->
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- External JavaScript -->
+    <script src="JS/script.js"></script>
+
+    <!-- Keyboard Shortcuts Help Modal -->
+<div class="modal-overlay" id="keyboardModal" role="dialog" aria-label="Keyboard shortcuts help">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">⌨️ Keyboard Shortcuts</div>
+            <button class="modal-close-btn" onclick="closeKeyboardModal()" aria-label="Close dialog">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="shortcuts-grid">
+                <div class="shortcut-group">
+                    <h4>Navigation (Alt + Number)</h4>
+                    <div class="shortcut-row"><kbd>Alt + 1</kbd><span>Dashboard</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 2</kbd><span>Assignment Board</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 3</kbd><span>Focus Timer</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 4</kbd><span>Study Notes</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 5</kbd><span>Academic Calendar</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 6</kbd><span>AI Assistant</span></div>
+                    <div class="shortcut-row"><kbd>Alt + 7</kbd><span>Social Feed</span></div>
+                </div>
+                <div class="shortcut-group">
+                    <h4>Actions (Ctrl + Shift)</h4>
+                    <div class="shortcut-row"><kbd>Ctrl + Shift + A</kbd><span>New Assignment</span></div>
+                    <div class="shortcut-row"><kbd>Ctrl + Shift + T</kbd><span>Focus Timer</span></div>
+                    <div class="shortcut-row"><kbd>Ctrl + Shift + K</kbd><span>AI Assistant</span></div>
+                    <div class="shortcut-row"><kbd>Ctrl + S</kbd><span>Save Note</span></div>
+                    <div class="shortcut-row"><kbd>Ctrl + Z</kbd><span>Undo Action</span></div>
+                </div>
+            </div>
+            <div class="shortcuts-tip">
+                💡 <strong>Tip:</strong> Press <kbd>Ctrl + /</kbd> anytime to open this help menu
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-primary" onclick="closeKeyboardModal()">Got it</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>
